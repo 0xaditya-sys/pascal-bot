@@ -1,0 +1,58 @@
+name: Package Pascal for local chat
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['packaging/version.txt']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HF_HUB_DISABLE_XET: '1'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Read model release version
+        run: |
+          version=$(cat packaging/version.txt)
+          [[ "$version" =~ ^pascal-1\.5b-v[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Install conversion runtime
+        run: |
+          python -m pip install --no-cache-dir torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --no-cache-dir -r requirements-open-chat.txt sentencepiece protobuf
+          git clone --quiet --depth 1 --branch b6000 https://github.com/ggml-org/llama.cpp "$RUNNER_TEMP/llama"
+          test "$(git -C "$RUNNER_TEMP/llama" rev-parse HEAD)" = 4762ad7316dcdec20016ab5985fb46a27902204d
+          python -m pip install --no-cache-dir "$RUNNER_TEMP/llama/gguf-py"
+      - name: Export selected model to Q8 GGUF
+        run: |
+          python packaging/export_model.py "$RUNNER_TEMP/merged"
+          python "$RUNNER_TEMP/llama/convert_hf_to_gguf.py" "$RUNNER_TEMP/merged" --outtype q8_0 --model-name Pascal-1.5B --outfile Pascal-1.5B-Q8_0.gguf
+      - name: Test packaged chat with llama.cpp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/runtime"
+          asset=llama-b6000-bin-ubuntu-x64.zip
+          gh release download b6000 -R ggml-org/llama.cpp -p "$asset" -D "$RUNNER_TEMP/runtime"
+          echo "66244356dd242ae3a2510929ec4a840db65a3f9e7ad712918dbf02a266badfa5  $RUNNER_TEMP/runtime/$asset" | sha256sum --check
+          unzip -qo "$RUNNER_TEMP/runtime/$asset" -d "$RUNNER_TEMP/runtime"
+          server=$(find "$RUNNER_TEMP/runtime" -name llama-server -type f | head -1)
+          chmod +x "$server"
+          export LD_LIBRARY_PATH="$(dirname "$server"):${LD_LIBRARY_PATH:-}"
+          "$server" -m Pascal-1.5B-Q8_0.gguf -c 2048 -t 4 --host 127.0.0.1 --port 8787 > "$RUNNER_TEMP/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          python packaging/check_gguf.py chat-samples.json || { cat "$RUNNER_TEMP/server.log"; exit 1; }
+      - name: Publish downloadable model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Pascal-1.5B-Q8_0.gguf > SHA256SUMS.txt
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "Pascal 1.5B for local chat" --notes-file packaging/release-notes.md Pascal-1.5B-Q8_0.gguf SHA256SUMS.txt QWEN-LICENSE.txt chat-samples.json models/pascal-1.5b/evaluation.json
