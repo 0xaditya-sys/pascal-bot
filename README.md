@@ -2,7 +2,21 @@
 
 Pascal has a general chat mode based on Qwen2.5-1.5B-Instruct and a small educational model trained from scratch with LittleGrad. Start with general chat for open-ended questions, writing, and follow-ups.
 
-## General chat
+## Download and chat
+
+[Download Pascal-1.5B-Q8_0.gguf (1.65 GB)](https://github.com/0xaditya-sys/pascal-bot/releases/download/pascal-1.5b-v1/Pascal-1.5B-Q8_0.gguf). This file combines the trained Pascal adapter with its Qwen base and stores the weights in 8-bit form. You can run it offline on a CPU.
+
+Install llama.cpp. On Windows run `winget install llama.cpp`, then open a new terminal in the folder containing the downloaded model. Start the local chat server:
+
+```sh
+llama-server -m Pascal-1.5B-Q8_0.gguf -c 4096
+```
+
+Open **http://localhost:8080** in your browser and leave the terminal running while you chat.
+
+The original model passed 5 of 10 held-out checks. The fine-tuned model passed 8. It remembered a name across turns and followed a JSON-only instruction; it also misread the number of items in a Python list question. The released GGUF answered four additional prompts covering recall, arithmetic, writing, and a science explanation. [Release, checksums, evaluation and generated replies](https://github.com/0xaditya-sys/pascal-bot/releases/tag/pascal-1.5b-v1)
+
+## General chat in Python
 
 Use Python 3.11 in a virtual environment. From the repository folder:
 
