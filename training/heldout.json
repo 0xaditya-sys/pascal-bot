@@ -1,0 +1,12 @@
+[
+ {"turns":["Four notebooks cost 84 rupees. How much would seven cost at the same price?","One notebook costs 21 rupees, so seven cost 147 rupees."],"check":"147"},
+ {"turns":["What is the capital of Italy? Answer with the city name only.","Rome."],"check":"^Rome[.!]?$"},
+ {"turns":["My fictional cat is called Saffron. Acknowledge in one short sentence.","Got it, your cat is called Saffron.","What was my cat called? Answer in one word.","Saffron."],"check":"^Saffron[.!]?$"},
+ {"turns":["Translate 'good night' into Spanish. Give only the translation.","Buenas noches."],"check":"^Buenas noches[.!]?$"},
+ {"turns":["Return the three numbers 9, 2, 5 in ascending order as a JSON array only.","[2, 5, 9]"],"check":"^\\[\\s*2\\s*,\\s*5\\s*,\\s*9\\s*\\]$"},
+ {"turns":["In one sentence, summarize: Monday's bus to Pune is full, so Mira booked a seat for Wednesday instead.","Mira booked a Wednesday bus to Pune because Monday's bus was full."],"check":"(?=.*Wednesday)(?=.*Pune)"},
+ {"turns":["Explain why a bicycle slows down when you stop pedaling.","Friction and air resistance oppose its motion, so the bicycle slows down."],"check":"friction|air resistance|drag"},
+ {"turns":["My Python list has three items. Why does items[3] give an error?","Python counts from zero, so a three-item list has indices 0, 1 and 2. Index 3 is outside the list."],"check":"zero|0"},
+ {"turns":["Which fraction is larger, three eighths or one half? Explain in one sentence.","One half is larger because it equals four eighths."],"check":"one half|1/2|half is larger"},
+ {"turns":["I put a blue card in envelope A and a yellow card in envelope B. Which envelope contains the yellow card? Reply with the letter only.","B"],"check":"^B[.!]?$"}
+]

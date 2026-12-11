@@ -1,0 +1,10 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "epochs": 2,
+  "rank": 8,
+  "alpha": 16,
+  "learning_rate": 0.00008,
+  "gradient_accumulation": 2,
+  "max_length": 384,
+  "seed": 41
+}

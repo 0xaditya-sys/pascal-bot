@@ -1,8 +1,32 @@
 # Pascal Bot
 
-Pascal is a small GPT-style chatbot built in Python with LittleGrad. The repository contains a trained checkpoint, the original dialogue data, the training code, and an interactive terminal chat. It runs locally on a CPU. It reads the preceding conversation and generates an answer one token at a time.
+Pascal has a general chat mode based on Qwen2.5-1.5B-Instruct and a small educational model trained from scratch with LittleGrad. Start with general chat for open-ended questions, writing, and follow-ups.
 
-## Talk to the model
+## General chat
+
+Use Python 3.11 in a virtual environment. From the repository folder:
+
+```sh
+python -m pip install -r requirements-open-chat.txt
+python open_chat.py
+```
+
+The first launch downloads the public base weights from Hugging Face. Later sessions use the local cache. CPU inference uses float32 and needs roughly 6 GB for base weights alone, plus memory for the runtime and conversation. CUDA inference uses reduced precision. Type `/reset` to clear the conversation or `/quit` to exit.
+
+## Pascal fine-tuning
+
+`finetune.py` trains low-rank adapters on the attention layers of the pretrained model. It uses original short dialogues about everyday requests, explanations, writing, numerical reasoning and follow-ups. The training objective scores assistant replies only. It tests both the base and the reloaded adapter on the same held-out conversations, using each model's own earlier replies as context during generation.
+
+```sh
+python finetune.py --data training/conversations.jsonl --output my-adapter
+python open_chat.py --adapter my-adapter
+```
+
+The training workflow publishes a compact adapter and `evaluation.json` to `models/pascal-1.5b/` after a successful run. That report includes all prompts, actual replies, rough format/content checks and average reference-answer loss. General chat loads the shipped adapter if it preserves the base model's pass count and lowers reference loss. Otherwise it uses the original Qwen checkpoint. To compare explicitly, use `--model Qwen/Qwen2.5-1.5B-Instruct` or `--adapter models/pascal-1.5b`.
+
+Ten short checks can catch obvious regressions; they provide limited evidence about general chat quality. The model may give incorrect answers. It has no live data access. Source model and license: [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct).
+
+## Run the original LittleGrad model
 
 Install Python 3.10 or newer, Git, and a C compiler for LittleGrad. On Windows, use the Microsoft C++ Build Tools with the Desktop development with C++ workload. From this project's folder, run:
 
@@ -67,15 +91,5 @@ The shipped model matched 10 of 12 held-out reference replies. It answered a rep
 
 The evaluation checks entire generated replies on independently worded prompts, including follow-ups with supplied conversation history. It compares words and punctuation without case sensitivity. It tests the topics this model was taught. It does not measure general reasoning or knowledge.
 
-## Open-ended conversation with pretrained weights
 
-For broader conversations, open_chat.py runs the publicly available HuggingFaceTB/SmolLM2-135M-Instruct model with Pascal's chat interface. This is a separate pretrained model. It uses Hugging Face Transformers and PyTorch. The original LittleGrad model and its training results are described above.
-
-```sh
-python -m pip install -r requirements-open-chat.txt
-python open_chat.py
-```
-
-The first launch downloads the pretrained weights and tokenizer. You can also pass `--model path/to/local/model` for a local copy. The chat keeps recent complete turns, and `/reset` clears the history. The upstream model card describes the training, license and limitations. [SmolLM2-135M-Instruct model card](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct)
-
-LittleGrad development lives in its own repository. [LittleGrad framework](https://github.com/0xaditya-sys/deep-learning-framework-dlf-final-version-)
+[LittleGrad framework repository](https://github.com/0xaditya-sys/deep-learning-framework-dlf-final-version-)
