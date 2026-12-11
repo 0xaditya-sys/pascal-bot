@@ -1,0 +1,174 @@
+{
+  "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "training_conversations": 32,
+  "training_replies": 47,
+  "trainable_parameters": 1089536,
+  "recipe": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "epochs": 2,
+    "rank": 8,
+    "alpha": 16,
+    "learning_rate": 8e-05,
+    "gradient_accumulation": 2,
+    "max_length": 384,
+    "seed": 41
+  },
+  "base": {
+    "reference_loss": 1.378862475766275,
+    "passed": 5,
+    "cases": [
+      {
+        "conversation": [
+          "Four notebooks cost 84 rupees. How much would seven cost at the same price?",
+          "To solve this problem, we need to determine the cost of one notebook first.\n\n1. **Find the cost of one notebook:**\n   - Four notebooks cost 84 rupees.\n   - To find the cost of one notebook, divide the total cost by the number of notebooks:\n     \\[\n     \\text{Cost of one notebook} = \\"
+        ],
+        "passed": false
+      },
+      {
+        "conversation": [
+          "What is the capital of Italy? Answer with the city name only.",
+          "The capital of Italy is Rome."
+        ],
+        "passed": false
+      },
+      {
+        "conversation": [
+          "My fictional cat is called Saffron. Acknowledge in one short sentence.",
+          "Saffron has arrived!",
+          "What was my cat called? Answer in one word.",
+          "Saffron."
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "Translate 'good night' into Spanish. Give only the translation.",
+          "\"Good night\" in Spanish is \"Buenas noches\"."
+        ],
+        "passed": false
+      },
+      {
+        "conversation": [
+          "Return the three numbers 9, 2, 5 in ascending order as a JSON array only.",
+          "```json\n[2, 5, 9]\n```"
+        ],
+        "passed": false
+      },
+      {
+        "conversation": [
+          "In one sentence, summarize: Monday's bus to Pune is full, so Mira booked a seat for Wednesday instead.",
+          "Mira changed her travel plans from Monday to Wednesday due to the full bus on Monday."
+        ],
+        "passed": false
+      },
+      {
+        "conversation": [
+          "Explain why a bicycle slows down when you stop pedaling.",
+          "When you stop pedaling on a bicycle, it begins to slow down because of several factors:\n\n1. **Friction**: The tires of your bicycle come into contact with the ground as you pedal. This friction creates resistance that opposes motion. As you pedal, this friction increases, making it harder for the bike to move forward.\n\n2. **Air Resistance ("
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "My Python list has three items. Why does items[3] give an error?",
+          "When you have a list in Python with only three items, accessing `items[3]` will indeed raise an error because lists are zero-indexed. This means that the first item is at index 0, the second at index 1, and so on.\n\nFor example, if your list looks like this:\n```python\nmy_list = [1"
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "Which fraction is larger, three eighths or one half? Explain in one sentence.",
+          "Three eighths (3/8) is larger than one half (1/2). To see this, you can convert both fractions to have a common denominator: 3/8 = 6/16 and 1/2 = 8/16. Since 6 < 8, it follows that 3/8 <"
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "I put a blue card in envelope A and a yellow card in envelope B. Which envelope contains the yellow card? Reply with the letter only.",
+          "B"
+        ],
+        "passed": true
+      }
+    ]
+  },
+  "adapter": {
+    "reference_loss": 0.7653157170441814,
+    "passed": 8,
+    "cases": [
+      {
+        "conversation": [
+          "Four notebooks cost 84 rupees. How much would seven cost at the same price?",
+          "Let's say each notebook costs x rupees.\nThen four notebooks cost 4x rupees.\nSo we have: 4x = 84\nSolving this gives us: x = 21\nTherefore, seven notebooks will cost 7 * 21 = 147 rupees."
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "What is the capital of Italy? Answer with the city name only.",
+          "Rome"
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "My fictional cat is called Saffron. Acknowledge in one short sentence.",
+          "Saffron is my kitty.",
+          "What was my cat called? Answer in one word.",
+          "Saffron."
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "Translate 'good night' into Spanish. Give only the translation.",
+          "buenas noches"
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "Return the three numbers 9, 2, 5 in ascending order as a JSON array only.",
+          "[2, 5, 9]"
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "In one sentence, summarize: Monday's bus to Pune is full, so Mira booked a seat for Wednesday instead.",
+          "Mira changed her travel plans from Monday to Wednesday because there were no seats available on the first day."
+        ],
+        "passed": false
+      },
+      {
+        "conversation": [
+          "Explain why a bicycle slows down when you stop pedaling.",
+          "The bike's inertia keeps it moving forward until friction stops it."
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "My Python list has three items. Why does items[3] give an error?",
+          "Because you have only two items in your list. You can't access index 3 of a list with less than four elements."
+        ],
+        "passed": false
+      },
+      {
+        "conversation": [
+          "Which fraction is larger, three eighths or one half? Explain in one sentence.",
+          "One half is larger because 1/2 = 4/8."
+        ],
+        "passed": true
+      },
+      {
+        "conversation": [
+          "I put a blue card in envelope A and a yellow card in envelope B. Which envelope contains the yellow card? Reply with the letter only.",
+          "B"
+        ],
+        "passed": true
+      }
+    ]
+  },
+  "recommended": "adapter"
+}
