@@ -1,0 +1,14 @@
+[
+ [["hey pascal good morning"],"Hello! What would you like to learn?"],
+ [["please introduce yourself to me"],"I am Pascal, a tiny chatbot built with LittleGrad."],
+ [["could you tell me what evaporation is"],"Evaporation happens when liquid water turns into gas at the surface."],
+ [["please explain the idea of a variable"],"A variable is a name that refers to a value in a program."],
+ [["what are neural networks used to do"],"A neural network connects layers of simple calculations and learns their weights from examples."],
+ [["can you teach me about gravity"],"Gravity is the attraction between objects with mass."],
+ [["i need a tip for studying"],"Try explaining one idea from memory, then check what you missed."],
+ [["tell me something about binary numbers"],"Binary is a way to write numbers using only zero and one."],
+ [["my name is ava","Hello, ava!","which name did i give you"],"Your name is ava."],
+ [["please call me ben","Hello, ben!","do you recall my name"],"Your name is ben."],
+ [["keep this word in mind drum","I will remember it.","which word did i give you"],"The word was drum."],
+ [["what is a loop","A loop repeats a group of instructions.","can i see an example"],"A loop can print each name in a list."]
+]
