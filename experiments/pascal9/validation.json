@@ -1,0 +1,10 @@
+[
+ ["The fictional roster has no entry for device owner. Can we tell who had the device?", "The owner is unknown from this roster."],
+ ["Convert this note to JSON with key state: the case is open. Return JSON alone.", "{\"state\":\"open\"}"],
+ ["A sensor reset at 05:40 and came online at 05:57. Give the downtime in minutes only.", "17"],
+ ["Sort tin, ash, elm alphabetically and join with commas without spaces.", "ash,elm,tin"],
+ ["I put the envelope in tray Nine.", "Understood.", "Actually, I moved it to tray Six. Which tray is it in? Answer with its name only.", "Six"],
+ ["The handover form and a witness note give different parcel counts. What should the summary say?", "Record both counts with their sources and mark the discrepancy as unresolved."],
+ ["Explain in one sentence why an ice cube floats in water.", "Ice floats because it is less dense than liquid water."],
+ ["Extract the failing component: fan passed, bulb failed, fuse passed. Reply with one word.", "bulb"]
+]

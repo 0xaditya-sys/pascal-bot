@@ -1,0 +1,10 @@
+[
+ {"turns":["For a fictional archive, output a JSON object with only the keys item and copies. The card reads: item Willow; copies 6; bin R.","{\"item\":\"Willow\",\"copies\":6}"],"json":{"item":"Willow","copies":6}},
+ {"turns":["Ledger extract: crate K was sealed at 06:43 and opened at 07:02 on the same day. Reply with just the number of minutes it stayed sealed.","19"],"check":"^19$"},
+ {"turns":["Given this note alone, who removed the box? The note says only that the box was missing at inspection. If the person cannot be identified, reply exactly INSUFFICIENT EVIDENCE.","INSUFFICIENT EVIDENCE"],"check":"^INSUFFICIENT EVIDENCE$"},
+ {"turns":["In this fictional log, count unique incident labels: Moss, Reed, Moss, Clay, Reed, Reed. Return just the count.","3"],"check":"^3$"},
+ {"turns":["At 11:00 the job stopped. It is rumored a cable broke. Extract only the documented event in exactly these fields: event and time, as JSON. Use stopped for the event.","{\"event\":\"stopped\",\"time\":\"11:00\"}"],"json":{"event":"stopped","time":"11:00"}},
+ {"turns":["The box tag was first transcribed as LP-81. Please acknowledge.","Understood.","I checked the original; the correct tag was PL-18. Return the corrected tag alone.","PL-18"],"check":"^PL-18$"},
+ {"turns":["A fictional inventory shows rack 8 offline and racks 2 and 6 online. Return a JSON array of the online rack numbers, smallest first.","[2,6]"],"json":[2,6]},
+ {"turns":["Two records say a device restarted at 09:03 and 09:05 respectively. Neither record has priority. Can the exact restart time be established from them? Reply yes or no only.","No"],"check":"^No[.!]?$"}
+]

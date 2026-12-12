@@ -138,7 +138,7 @@ def fit(x, base, bg, targets, rank=8):
                 p -= 0.0005 * update
         loss = objective(base + (x @ a) @ b, bg, targets)[0].mean()
         print(f"Epoch {epoch+1}, training NLL {loss:.4f}", flush=True)
-    return a, b
+        yield epoch + 1, a, b
 
 
 def write_adapter(path, a, b, active, vocab):
@@ -159,6 +159,17 @@ def write_adapter(path, a, b, active, vocab):
     out.close()
 
 
+def passes(case, answer):
+    if "json" in case:
+        try:
+            actual = json.loads(answer)
+        except ValueError:
+            return False
+        # This also distinguishes JSON booleans from numbers.
+        return json.dumps(actual, sort_keys=True) == json.dumps(case["json"], sort_keys=True)
+    return bool(re.search(case["check"], answer.strip(), re.I | re.S))
+
+
 def chat_tests(cases):
     result = []
     for case in cases:
@@ -169,51 +180,80 @@ def chat_tests(cases):
                         max_tokens=160, seed=41, chat_template_kwargs={"enable_thinking": False}))
             answer = data["choices"][0]["message"]["content"] or ""
             history.append(answer)
-        result.append(dict(conversation=history, passed=bool(re.search(case["check"], answer, re.I|re.S))))
+        result.append(dict(conversation=history, passed=passes(case, answer)))
         print(f"Chat case {len(result)}/{len(cases)} complete", flush=True)
     return result
 
 
 def run(args):
     dialogs = [json.loads(l) for l in (ROOT/"training/conversations.jsonl").read_text().splitlines() if l]
+    directory = Path(__file__).parent
+    def read(name):
+        return json.loads((directory / name).read_text())
+    dialogs.extend(read("supplement.json"))
     rows = [d[:end] for d in dialogs for end in range(2, len(d)+1, 2)]
-    cases = json.loads((Path(__file__).with_name("checks.json")).read_text())
-    if {t[-2].casefold() for t in rows} & {q.casefold() for c in cases for q in c["turns"][::2]}:
-        raise ValueError("Overlap between training and evaluation questions")
+    validation = read("validation.json")
+    general_cases = read("checks.json")
+    cases = general_cases + read("review_checks.json")
+    def questions(examples):
+        return {q.strip().casefold() for turns in examples for q in turns[::2]}
+    splits = [questions(rows), questions(validation), questions([c["turns"] for c in cases])]
+    if any(a & b for index, a in enumerate(splits) for b in splits[index+1:]):
+        raise ValueError("Evaluation and training questions must be separate")
     args.output.mkdir(exist_ok=False, parents=True)
     adapter = args.output/"pascal-9b-output-lora.gguf"
     with server(args.server, args.model):
         baseline = chat_tests(cases)
     with server(args.server, args.model, "--embedding", "--pooling", "none"):
         x, y = features(rows)
+        dx, dy = features(validation)
         hx, hy = features([c["turns"] for c in cases])
     # Only training targets receive learned output rows. Held-out targets have
     # zero adapter rows unless they also occurred in training.
     train_ids = np.unique(y)
-    all_ids = np.union1d(train_ids, hy)
-    base, bg, vocab = output_scores(args.model, np.concatenate([x, hx]), all_ids)
+    all_ids = np.unique(np.concatenate((train_ids, dy, hy)))
+    base, bg, vocab = output_scores(args.model, np.concatenate([x, dx, hx]), all_ids)
     ti = np.searchsorted(all_ids, train_ids)
     held_only = np.setdiff1d(np.arange(len(all_ids)), ti)
     train_bg = bg[:len(x)].copy()
     for j in held_only:
         train_bg = np.logaddexp(train_bg, base[:len(x), j])
-    a, b = fit(x, base[:len(x), ti], train_bg, np.searchsorted(train_ids, y))
+    cut = len(x) + len(dx)
+    def reference_loss(inputs, targets, start, end, a=None, b=None):
+        logits = base[start:end].copy()
+        if a is not None:
+            # Score the same FP16 coefficients the runtime will reload.
+            logits[:, ti] += (inputs @ a.astype(np.float16).astype(np.float32)) @ b.astype(np.float16).astype(np.float32)
+        return float(objective(logits, bg[start:end], np.searchsorted(all_ids, targets))[0].mean())
+
+    dev_base = reference_loss(dx, dy, len(x), cut)
+    best_loss = float("inf")
+    for epoch, candidate_a, candidate_b in fit(x, base[:len(x), ti], train_bg, np.searchsorted(train_ids, y)):
+        for scale in (0.125, 0.25, 0.5, 1.0):
+            scaled = candidate_b * scale
+            loss = reference_loss(dx, dy, len(x), cut, candidate_a, scaled)
+            if loss < best_loss:
+                best_loss = loss
+                selected_epoch, selected_scale = epoch, scale
+                a, b = candidate_a.copy(), scaled.copy()
     write_adapter(adapter, a, b, train_ids, vocab)
-    val = base[len(x):].copy()
-    hy_index = np.searchsorted(all_ids, hy)
-    before = float(objective(val, bg[len(x):], hy_index)[0].mean())
-    val[:, ti] += (hx @ a.astype(np.float16).astype(np.float32)) @ b.astype(np.float16).astype(np.float32)
-    after = float(objective(val, bg[len(x):], hy_index)[0].mean())
+    before = reference_loss(hx, hy, cut, None)
+    after = reference_loss(hx, hy, cut, None, a, b)
     with server(args.server, args.model, "--lora", str(adapter)):
         tuned = chat_tests(cases)
     base_count = sum(t["passed"] for t in baseline)
     tuned_count = sum(t["passed"] for t in tuned)
-    result = dict(base_revision=os.environ["BASE_REVISION"], base_file=args.model.name,
+    groups = {}
+    for name, section in (("general", slice(0, len(general_cases))), ("record_review", slice(len(general_cases), None))):
+        groups[name] = dict(cases=len(cases[section]), base=sum(t["passed"] for t in baseline[section]),
+                            tuned=sum(t["passed"] for t in tuned[section]))
+    result = dict(groups=groups, selected_epoch=selected_epoch, selected_scale=selected_scale,
+                  validation_replies=len(validation), validation_base_nll=dev_base, validation_tuned_nll=best_loss,base_revision=os.environ["BASE_REVISION"], base_file=args.model.name,
                   base_sha256=os.environ["BASE_SHA256"], runtime=os.environ["LLAMA_TAG"],
                   training_replies=len(rows), training_tokens=len(y), learned_output_tokens=len(train_ids),
                   parameters=a.size+b.size, base_nll=before, tuned_nll=after,
                   base_checks=base_count, tuned_checks=tuned_count, base=baseline, tuned=tuned,
-                  recommendation="adapter" if tuned_count >= base_count and after < before else "base")
+                  recommendation="adapter" if all(g["tuned"] >= g["base"] for g in groups.values()) and after < before and best_loss < dev_base else "base")
     (args.output/"evaluation.json").write_text(json.dumps(result, indent=2)+"\n")
     print(f"Checks {base_count} -> {tuned_count}. NLL {before:.4f} -> {after:.4f}. Recommend {result['recommendation']}.", flush=True)
 
