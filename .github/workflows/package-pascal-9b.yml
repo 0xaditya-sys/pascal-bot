@@ -1,0 +1,91 @@
+name: Package standalone Pascal 9B
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['packaging/pascal9/build.txt']
+  workflow_run:
+    workflows: ['Fine-tune and compare Pascal 9B']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LLAMA_TAG: b13171
+      OPENBLAS_NUM_THREADS: '4'
+      HF_HUB_DISABLE_XET: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Identify evaluated version
+        id: version
+        run: |
+          set -eu
+          source_tag=$(cat experiments/pascal9/run.txt)
+          [[ "$source_tag" =~ ^pascal-9b-exp-([0-9]+)$ ]]
+          version=pascal-9b-v${BASH_REMATCH[1]}
+          echo "SOURCE_TAG=$source_tag" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo 'published=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.version.outputs.published != 'true'
+        with:
+          python-version: '3.11'
+      - name: Fetch runtime and verified weights
+        if: steps.version.outputs.published != 'true'
+        run: |
+          set -eu
+          asset="llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz"
+          gh release download "$LLAMA_TAG" -R ggml-org/llama.cpp -p "$asset" -D "$RUNNER_TEMP"
+          echo "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b  $RUNNER_TEMP/$asset" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/runtime"
+          tar xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/runtime"
+          server=$(find "$RUNNER_TEMP/runtime" -name llama-server -type f | head -1)
+          echo "SERVER=$server" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$(dirname "$server")" >> "$GITHUB_ENV"
+          git clone --quiet --depth 1 -b "$LLAMA_TAG" https://github.com/ggml-org/llama.cpp "$RUNNER_TEMP/llama"
+          python -m pip install --no-cache-dir "$RUNNER_TEMP/llama/gguf-py" 'huggingface_hub>=0.30,<2'
+          gh release download "$SOURCE_TAG" -p evaluation.json -p pascal-9b-output-lora.gguf
+          python experiments/pascal9/fetch_base.py
+          curl -fLsS https://huggingface.co/Qwen/Qwen3.5-9B/resolve/main/LICENSE -o QWEN-LICENSE.txt
+          grep -q 'Apache License' QWEN-LICENSE.txt
+      - name: Export the selected model and check standalone chat
+        if: steps.version.outputs.published != 'true'
+        run: |
+          set -eu
+          test "$(jq -r .base_sha256 evaluation.json)" = "$BASE_SHA256"
+          case "$(jq -r .recommendation evaluation.json)" in
+            adapter) python packaging/pascal9/merge.py "$BASE_FILE" pascal-9b-output-lora.gguf Pascal-9B.gguf ;;
+            base) cp "$BASE_FILE" Pascal-9B.gguf ;;
+            *) exit 1 ;;
+          esac
+          rm "$BASE_FILE" pascal-9b-output-lora.gguf
+          python -u packaging/pascal9/check.py Pascal-9B.gguf "$SERVER" || { tail -50 llama-server.log; exit 1; }
+      - name: Upload single uncompressed GGUF
+        if: steps.version.outputs.published != 'true'
+        uses: actions/upload-artifact@v7
+        id: model
+        with:
+          path: Pascal-9B.gguf
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+      - name: Publish permanent download and verified release parts
+        if: steps.version.outputs.published != 'true'
+        env:
+          MODEL_URL: ${{ steps.model.outputs.artifact-url }}
+        run: |
+          set -eu
+          python packaging/pascal9/stage.py "$VERSION" "$MODEL_URL"
+          gh release create "$VERSION" --target "$(git rev-parse HEAD)" --title 'Pascal 9B for local chat' --notes-file release.md assets/*

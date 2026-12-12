@@ -2,6 +2,10 @@
 
 Pascal has a general chat mode based on Qwen2.5-1.5B-Instruct and a small educational model trained from scratch with LittleGrad. Start with general chat for open-ended questions, writing, and follow-ups.
 
+## Model release format
+
+Every Pascal model release should provide a standalone model file containing the selected weights and tokenizer, with a chat test that loads that file by itself. For files above GitHub's release-asset limit, the 9B packaging workflow also publishes permanent parts and a Windows downloader that assembles and verifies the same GGUF. Adapter-only files are training experiments.
+
 ## Download and chat
 
 [Download Pascal-1.5B-Q8_0.gguf (1.65 GB)](https://github.com/0xaditya-sys/pascal-bot/releases/download/pascal-1.5b-v1/Pascal-1.5B-Q8_0.gguf). This file combines the trained Pascal adapter with its Qwen base and stores the weights in 8-bit form. You can run it offline on a CPU.
