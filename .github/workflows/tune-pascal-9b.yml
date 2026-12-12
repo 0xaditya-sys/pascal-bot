@@ -1,0 +1,65 @@
+name: Fine-tune and compare Pascal 9B
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['experiments/pascal9/run.txt']
+permissions:
+  contents: read
+jobs:
+  tune:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 115
+    env:
+      LLAMA_TAG: b13171
+      HF_HUB_DISABLE_XET: '1'
+      OPENBLAS_NUM_THREADS: '4'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the pinned CPU runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset="llama-$LLAMA_TAG-bin-ubuntu-x64.tar.gz"
+          gh release download "$LLAMA_TAG" -R ggml-org/llama.cpp -p "$asset" -D "$RUNNER_TEMP"
+          echo "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b  $RUNNER_TEMP/$asset" | sha256sum --check
+          mkdir "$RUNNER_TEMP/runtime"
+          tar xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/runtime"
+          server=$(find "$RUNNER_TEMP/runtime" -name llama-server -type f | head -1)
+          echo "SERVER=$server" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$(dirname "$server")" >> "$GITHUB_ENV"
+          git clone --quiet --depth 1 -b "$LLAMA_TAG" https://github.com/ggml-org/llama.cpp "$RUNNER_TEMP/llama"
+          python -m pip install --no-cache-dir "$RUNNER_TEMP/llama/gguf-py" 'huggingface_hub>=0.30,<2'
+      - name: Download and verify public base weights
+        run: python experiments/pascal9/fetch_base.py
+      - name: Compare original, train adapter, reload and evaluate
+        run: |
+          python -u experiments/pascal9/tune.py --server "$SERVER" --model "$BASE_FILE" --output results || { tail -80 llama-server.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pascal-9b-finetune
+          path: results/
+          retention-days: 1
+  release:
+    needs: tune
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pascal-9b-finetune
+          path: results
+      - name: Publish adapter, comparison and reproducible chat commands
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python experiments/pascal9/release_notes.py > release.md
+          tag=$(cat experiments/pascal9/run.txt)
+          [[ "$tag" =~ ^pascal-9b-exp-[0-9]+$ ]]
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease --title 'Pascal 9B fine-tuning experiment' --notes-file release.md results/*

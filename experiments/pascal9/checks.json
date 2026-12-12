@@ -1,0 +1,14 @@
+[
+ {"turns":["Three sketchbooks cost 126 rupees together. What would five cost at the same rate?","Each costs 42 rupees, so five cost 210 rupees."],"check":"\\b210\\b"},
+ {"turns":["Write only the name of the capital of Portugal.","Lisbon"],"check":"^Lisbon[.!]?$"},
+ {"turns":["I named my moon rover Fern. Please acknowledge.","Got it, the rover is called Fern.","What name did I choose? One word.","Fern"],"check":"^Fern[.!]?$"},
+ {"turns":["Translate 'see you tomorrow' into Spanish. Only the translation.","Hasta mañana."],"check":"^¡?Hasta mañana[.!]?$"},
+ {"turns":["Sort 12, -3, 7, 0 from smallest to largest. Only output a JSON array.","[-3, 0, 7, 12]"],"check":"^\\[\\s*-3\\s*,\\s*0\\s*,\\s*7\\s*,\\s*12\\s*\\]$"},
+ {"turns":["Summarize in one sentence: A storm closed the coastal library on Tuesday. The library will reopen on Friday.","The coastal library closed Tuesday because of a storm and will reopen Friday."],"check":"(?=.*storm)(?=.*Friday)"},
+ {"turns":["In Python, which index gives the last item of a nonempty list of any length? Reply with the number only.","-1"],"check":"^-1$"},
+ {"turns":["My workshop starts at 14:20 and lasts 55 minutes. At what time does it end? Use 24-hour time.","15:15"],"check":"15:15"},
+ {"turns":["Return only the letters of the word PASCAL in reverse order.","LACSAP"],"check":"^LACSAP$"},
+ {"turns":["Why can we see the Moon on a clear night? Explain in one sentence.","We see sunlight reflected from the Moon's surface."],"check":"(?=.*reflect)(?=.*sun)"},
+ {"turns":["I mixed up the colors: drawer A holds purple paper, drawer B holds orange. Reply OK.","OK.","Actually, I swapped the contents. What color is now in drawer A? Answer with the color alone.","Orange"],"check":"^Orange[.!]?$"},
+ {"turns":["Write a friendly two-sentence invitation to a Sunday chess club and tell guests to bring a pencil.","Join us at chess club on Sunday! Please bring a pencil for recording your moves."],"check":"(?=.*Sunday)(?=.*pencil)(?=.*chess)"}
+]
