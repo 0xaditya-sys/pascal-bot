@@ -14,7 +14,7 @@ training = json.loads(Path("selected/evaluation.json").read_text())
 with server(executable, model):
     results = chat_tests(cases)
 score = sum(case["passed"] for case in results)
-reference = training[training["recommendation"]]
+reference = training[{"adapter": "tuned", "base": "base"}[training["recommendation"]]]
 if len(reference) != len(results):
     raise ValueError("Training evaluation and packaging suite differ")
 regressions = [i + 1 for i, (old, new) in enumerate(zip(reference, results)) if old["passed"] and not new["passed"]]
