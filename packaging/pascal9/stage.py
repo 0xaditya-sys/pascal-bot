@@ -44,8 +44,8 @@ cmd = Path(__file__).with_name("download.cmd").read_text().replace("PART_COMMAND
 cmd = cmd.replace("MODEL_SHA256", digest)
 (directory / "Download-Pascal-9B.cmd").write_bytes(cmd.replace("\n", "\r\n").encode("ascii"))
 (directory / "SHA256SUMS.txt").write_text(f"{digest}  {model.name}\n")
-for filename in ("standalone-evaluation.json", "evaluation.json", "QWEN-LICENSE.txt"):
-    shutil.copyfile(filename, directory / filename)
+for filename in ("standalone-evaluation.json", "selected/evaluation.json", "QWEN-LICENSE.txt"):
+    shutil.copyfile(filename, directory / Path(filename).name)
 report = json.loads(Path("standalone-evaluation.json").read_text())
 notes = f"""**[Download Pascal-9B.gguf]({url})** ({model.stat().st_size / 1e9:.2f} GB). This direct GitHub Actions download requires sign-in and is available for 30 days.
 

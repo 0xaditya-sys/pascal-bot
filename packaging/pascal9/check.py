@@ -10,7 +10,7 @@ from tune import chat_tests, server
 model, executable = sys.argv[1:]
 cases = [case for name in ("checks.json", "review_checks.json")
          for case in json.loads((EXPERIMENT / name).read_text())]
-training = json.loads(Path("evaluation.json").read_text())
+training = json.loads(Path("selected/evaluation.json").read_text())
 with server(executable, model):
     results = chat_tests(cases)
 score = sum(case["passed"] for case in results)
