@@ -8,6 +8,8 @@ Every Pascal model release should provide a standalone model file containing the
 
 ## Download and chat
 
+[Download standalone Pascal 9B (6.88 GB)](https://github.com/0xaditya-sys/pascal-bot/releases/tag/pascal-9b-v2). The release includes a direct GGUF download and a permanent Windows downloader. Open the downloaded file with `llama-server -m Pascal-9B.gguf --reasoning off -c 2048`. The standalone model passed 17 of 20 chat checks.
+
 [Download Pascal-1.5B-Q8_0.gguf (1.65 GB)](https://github.com/0xaditya-sys/pascal-bot/releases/download/pascal-1.5b-v1/Pascal-1.5B-Q8_0.gguf). This file combines the trained Pascal adapter with its Qwen base and stores the weights in 8-bit form. You can run it offline on a CPU.
 
 Install llama.cpp. On Windows run `winget install llama.cpp`, then open a new terminal in the folder containing the downloaded model. Start the local chat server:
